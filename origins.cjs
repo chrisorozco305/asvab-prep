@@ -6,6 +6,7 @@ const bank={},context=vm.createContext({window:{bank},bank}),origins={}
 const index=fs.readFileSync('index.html','utf8')
 for(const [,file] of index.matchAll(/<script src="([\w.-]+)"/g)){
  if(file==='archive.js')break
+ if(file==='reading.js')continue
  const src=execFileSync('git',['show',revision+':'+file],{encoding:'utf8'})
  const lines=src.split('\n')
  vm.runInContext(src,context)

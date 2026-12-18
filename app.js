@@ -85,7 +85,7 @@ function go(p){
  document.querySelector('header').innerHTML=`<div>${btn(brandMark,"go('Dashboard')",'brand')}<nav>${nav.map((v,i)=>{
   const active=page===v||p==='Results'&&i===2
   return btn((i?v:'Study hall')+(active?underline:''),`go('${v}')`,active?'active':'',active?'aria-current="page"':'')
- }).join('')}</nav>${btn(icon('help')+'<span>Help</span>','help()','help','aria-label="About this simulator"')}</div>`
+ }).join('')}</nav><div class="utilities">${btn('Aa','readingOptions()','reading','aria-label="Reading settings" title="Reading settings"')}${btn(icon('help')+'<span>Help</span>','help()','help','aria-label="About this simulator"')}</div></div>`
  if(p==='Dashboard')home()
  else if(p==='Score history')historyPage()
  else if(p==='Test')test()
@@ -112,6 +112,7 @@ function home(){
  <footer>${btn('Browse all '+all.length.toLocaleString('en-US')+' questions ↗',"go('Question bank')",'link')}Independent ASVAB practice ${btn('Share app','shareApp(this)','link')}</footer>`
 }
 function dialog(title,body){
+ modal.setAttribute('aria-label',title)
  modal.innerHTML=`<div class="row"><h2>${title}</h2>${btn(icon('close'),'modal.close()','','aria-label="Close"')}</div>${body}`
  modal.showModal()
 }
@@ -149,7 +150,7 @@ function choices(row,review,q=question(row.id)){
 }
 function explain(row,actions=''){
  const body=row.id==='AR0'?'<strong>Find the distance in one hour.</strong><div class="math">168 ÷ 3 = 56 mph</div><strong>Multiply by the travel time.</strong><div class="math">56 × 5 = 280 miles</div>':question(row.id)[5]
- return `<div class="explain worked">${actions?'<img alt="" src="buddy.svg">':''}<b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${body}</div></div>`+actions+sourcePanel(row.id)
+ return `<div class="explain worked"><b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${body}</div></div>`+actions+sourcePanel(row.id)
 }
 function test(){
  const r=data.run,x=r.rows[r.i],k=key(x.id),s=sections[k]
