@@ -88,6 +88,16 @@ progress{width:100%;height:9px}
 summary{cursor:pointer;color:var(--green);font-weight:600}
 details[open] summary{margin-bottom:16px}
 .resume{padding:17px}
+.sources{margin-top:14px;border:1px solid var(--line);padding:16px;border-radius:12px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.sources .row{align-items:baseline}
+.sources .row b{font-size:16px}
+.sources .row span{white-space:nowrap;color:var(--grey);font-weight:600}
+.sources p{margin:9px 0}
+.sources strong{font-size:14px}
+.sources a{font-weight:600;text-underline-offset:3px}
+.sources details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.sources small{line-height:1.55}
+.studyRef{padding:9px 12px;background:#f3f6f4;border-radius:8px}
 @media(max-width:950px){
 .bar,nav{gap:14px}nav button{font-size:14px}nav svg{display:none}
 .section{padding:16px;gap:12px}

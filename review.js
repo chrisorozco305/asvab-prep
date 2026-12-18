@@ -30,12 +30,12 @@ function reviewCard(x,i,graded,legacy=false){
 let freshOnly=false
 function library(){
  freshOnly=false
- main.innerHTML=`<h2>${page==='Saved'?'Saved questions':page}</h2><div class="row tools"><input type="search" placeholder="Search questions" aria-label="Search questions" oninput="query=this.value.toLowerCase();listQuestions()"><select aria-label="Section" onchange="filter=this.value;listQuestions()"><option value="">All sections</option>${keys.map(k=>`<option value="${k}">${sections[k][0]}</option>`).join('')}</select></div><div id="questions"></div>`
+ main.innerHTML=`<h2>${page==='Saved'?'Saved questions':page}</h2><p>Open an answer to see its source, study references and official sample comparison.</p><div class="row tools"><input type="search" placeholder="Search questions or IDs like GS-003" aria-label="Search questions" oninput="query=this.value.toLowerCase();listQuestions()"><select aria-label="Section" onchange="filter=this.value;listQuestions()"><option value="">All sections</option>${keys.map(k=>`<option value="${k}">${sections[k][0]}</option>`).join('')}</select></div><div id="questions"></div>`
  listQuestions()
 }
 function visibleIds(){
  const used=new Set(data.rotation)
- return (page==='Saved'?data.saved:all).filter(id=>(!freshOnly||!used.has(id))&&(!filter||key(id)===filter)&&question(id)[0].toLowerCase().includes(query))
+ return (page==='Saved'?data.saved:all).filter(id=>(!freshOnly||!used.has(id))&&(!filter||key(id)===filter)&&(question(id)[0].toLowerCase().includes(query)||questionCode(id).toLowerCase()===query.trim()))
 }
 function listQuestions(limit=30){
  let list=visibleIds()

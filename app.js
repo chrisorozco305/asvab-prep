@@ -99,7 +99,7 @@ function home(){
  <div class="grid">${(afqt?core:keys).map(k=>{
  let [name,n,m]=sections[k],last=data.history.find(r=>r.rows.some(x=>key(x.id)===k))
  return btn(symbol(k)+`<div><strong>${name}</strong><small>${n} questions <i>·</i> ${m} min${last?' <i>·</i> Last '+score(last.rows.filter(x=>key(x.id)===k)):''}</small></div>${icon('right')}`,`setup('${k}')`,'panel section')
- }).join('')}</div><footer>Independent practice material · ${all.length} original questions · ${btn('How scoring works','help()')}</footer>`
+ }).join('')}</div><footer>Independent practice material · ${all.length} original questions · ${btn('How scoring works','help()')} · ${btn('Share app','shareApp(this)')}</footer>`
 }
 function dialog(title,body){
  modal.innerHTML=`<div class="row"><h2>${title}</h2>${btn(icon('close'),'modal.close()','','aria-label="Close"')}</div>${body}`
@@ -138,7 +138,7 @@ function choices(row,review,q=question(row.id)){
  return `<div class="choices ${key(row.id)==='AO'?'objects':''}">${row.order.map((a,i)=>btn(`<b>${'ABCD'[i]}</b>${q[a]}`,`pick(${a})`,review?(a===1?'correct':a===row.a?'incorrect':''):row.pick===a?'selected':'',review?'disabled':'aria-pressed="'+(row.pick===a)+'"')).join('')}</div>`
 }
 function explain(row){
- return `<div class="explain"><b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${question(row.id)[5]}</div></div>`
+ return `<div class="explain"><b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${question(row.id)[5]}</div></div>`+sourcePanel(row.id)
 }
 function test(){
  const r=data.run,x=r.rows[r.i],k=key(x.id),s=sections[k]
@@ -166,7 +166,7 @@ function submitAnswer(){
  const r=data.run,x=r.rows[r.i];if(!x.pick||x.a!=null)return
  x.a=x.pick
  if(r.timed)advance()
- else {persist();test();document.querySelector('.actions').scrollIntoView({block:'nearest'})}
+ else {persist();test();document.querySelector('.explain').scrollIntoView({block:'nearest'})}
 }
 function advance(timeout=false){
  const r=data.run,k=key(r.rows[r.i].id);r.i++

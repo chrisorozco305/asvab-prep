@@ -13,8 +13,14 @@ const bank=env.bank
 let total=0
 for(const [code,rows] of Object.entries(bank)){
  const prompts=new Set()
+ assert.equal(env.window.study[code].length,rows.length)
+ assert.equal(env.window.questionLocations[code].length,rows.length)
  for(const [i,r] of rows.entries()){
   const name=code+i
+  const [topic,title,link]=env.window.study[code][i]
+  assert(topic&&title&&new URL(link).protocol==='https:',name)
+  assert.match(env.window.questionLocations[code][i],/^[\w-]+\.js#L\d+$/)
+  assert(env.sourcePanel(name).includes('Question source')||code==='AO',name)
   assert(r.length>=6&&r.length<=7&&r.slice(0,6).every(s=>typeof s==='string'&&s.trim()),name)
   assert(r[5].length>=20,name)
   assert(!/NaN|undefined|Infinity/.test(r.join(' ')),name)
