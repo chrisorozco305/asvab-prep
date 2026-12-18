@@ -1,0 +1,196 @@
+const sections={
+GS:['General Science',15,12,'#d9f3e7','#168060'],
+AR:['Arithmetic Reasoning',15,55,'#e1edff','#306aca'],
+WK:['Word Knowledge',15,9,'#eee7ff','#7950bc'],
+PC:['Paragraph Comprehension',10,27,'#ffead6','#bc6016'],
+MK:['Mathematics Knowledge',15,31,'#daf3f5','#107b85'],
+EI:['Electronics Information',15,10,'#fff2c9','#a56a02'],
+AI:['Auto Information',10,7,'#ffe2df','#c75446'],
+SI:['Shop Information',10,6,'#e3ebf6','#466695'],
+MC:['Mechanical Comprehension',15,22,'#efe5fc','#7648ab'],
+AO:['Assembling Objects',15,18,'#ddf3df','#317944']}
+const keys=Object.keys(sections), core=['AR','WK','PC','MK'], main=document.querySelector('main'), modal=document.querySelector('dialog')
+const ids=k=>bank[k].map((_,i)=>k+i), all=keys.flatMap(ids), key=id=>id.slice(0,2), question=id=>bank[key(id)][+id.slice(2)]
+let data={saved:[],history:[],run:null},page='Dashboard',afqt=false,filter='',query='',resultIndex=0,wrongOnly=false
+const storage='asvab-prep-v1'
+function warn(){document.querySelector('#alert').textContent='Browser storage unavailable. Progress may be lost when this page closes.'}
+try{Object.assign(data,JSON.parse(localStorage.getItem(storage)))}catch{warn()}
+if(data.run&&!data.run.edition){
+ for(const row of data.run.rows){
+   if(row.a!=null)continue
+   if(!row.updated&&window.originalItems[row.id])delete row.pick
+   row.updated=true
+ }
+}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(data))}catch{warn()}}
+function shuffle(arr){arr=[...arr];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+// Keep one least-recently-assigned queue across full tests, drills and reviews.
+// Replay previous sessions once for users upgrading from the smaller bank.
+function remember(list){
+ const moved=new Set(list)
+ data.rotation=data.rotation.filter(id=>!moved.has(id)).concat([...moved])
+}
+if(!data.rotation){
+ data.rotation=[]
+ for(const r of [...data.history].reverse())remember(r.rows.map(x=>x.id))
+ if(data.run)remember(data.run.rows.map(x=>x.id))
+}
+function draw(code,count=sections[code][1]){
+ const previous=data.rotation.filter(id=>key(id)===code)
+ const seen=new Set(previous)
+ const fresh=shuffle(ids(code).filter(id=>!seen.has(id)))
+ const pools=[fresh]
+ // After the first pass, mix older questions so each repeat set is different.
+ // Keep recent sets out and always include the oldest eligible item.
+ if(fresh.length<count){
+   const older=previous.slice(0,Math.max(count,Math.ceil(previous.length/2)))
+   pools.push([older[0],...shuffle(older.slice(1))])
+ }
+ const family=id=>question(id).family||id
+ // Spread the two puzzle formats evenly. Reserve space for large families
+ // before they could crowd the last remaining set of fresh questions.
+ if(code==='AO'){
+   const byType=[[],[]]
+   for(const id of fresh)byType[Number(id.slice(2))%2].push(id)
+   if(byType[1].length>byType[0].length||byType[1].length===byType[0].length&&Math.random()<.5)byType.reverse()
+   fresh.length=0
+   while(byType.some(group=>group.length))for(const group of byType)if(group.length)fresh.push(group.pop())
+ }else if(fresh.length>count){
+   const rounds=Math.ceil(fresh.length/count)
+   const sizes=new Map()
+   for(const id of fresh)sizes.set(family(id),(sizes.get(family(id))||0)+1)
+   fresh.sort((a,b)=>Number(sizes.get(family(b))>=rounds)-Number(sizes.get(family(a))>=rounds))
+ }
+ const chosen=[],used=new Set()
+ for(const pool of pools)while(pool.length&&chosen.length<count){
+   // Favor larger families proportionally without drawing siblings together.
+   let index=pool.findIndex(id=>!used.has(family(id)))
+   if(index<0){used.clear();index=0}
+   const [id]=pool.splice(index,1)
+   chosen.push(id);used.add(family(id))
+ }
+ return shuffle(chosen)
+}
+const btn=(label,action,cls='',extra='')=>`<button class="${cls}" onclick="${action}" ${extra}>${label}</button>`
+const primary=(label,action,extra='')=>btn(label+icon('arrow'),action,'primary',extra)
+const symbol=k=>`<span class="tile" style="background:${sections[k][3]};color:${sections[k][4]}">${icon(k)}</span>`
+const score=rows=>Math.round(rows.filter(x=>x.a===1).length/rows.length*100)+'%'
+const misses=r=>r.rows.filter(x=>x.a!==1)
+const duration=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+const when=r=>new Date(r.date).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
+function go(p){
+ modal.close();page=p;filter=query='';window.scrollTo(0,0)
+ const nav=['Dashboard','Question bank','Score history','Saved']
+ document.querySelector('header').innerHTML=`<div class="wrap bar">${btn('<svg width="37" height="37" viewBox="0 0 38 38"><path fill="#126449" d="M2 12L19 3l17 9v8l-17-9-17 9zM2 23l17-9 17 9v8l-17-9-17 9z"/><path fill="#50ab82" d="M11 31l8-5 8 5-8 5z"/></svg>ASVAB <span>Prep</span>',"go('Dashboard')",'brand')}<nav>${nav.map((v,i)=>btn(icon(['home','bank','history','save'][i])+v,`go('${v}')`,page===v||p==='Results'&&i===2?'active':'')).join('')}</nav>${btn(icon('help'),'help()','help','aria-label="About this simulator"')}</div>`
+ if(p==='Dashboard')home()
+ else if(p==='Score history')historyPage()
+ else if(p==='Test')test()
+ else if(p==='Results')results()
+ else library()
+}
+function home(){
+ let run=data.run
+ main.innerHTML=`${run?`<div class="resume panel row"><div><b>${run.title} in progress</b><small>${run.rows.filter(x=>x.a!=null).length} of ${run.rows.length} submitted · ${run.timed?'Timer continues during this section':'Study mode'}</small></div>${primary('Resume',"go('Test')")}</div>`:''}
+ <section class="hero">${landscape()}<div class="copy"><div class="eyebrow">CAT-ASVAB SIMULATOR</div><h1>Full practice test</h1>
+ <div class="meta"><span>${icon('layers')}10 sections</span><span>${icon('list')}135 questions</span><span>${icon('clock')}3 hr 17 min</span></div>
+ ${primary('Start full test',"setup('full')")}</div></section>
+ <div class="row heading"><h2>Practice by section</h2><div class="switch">${['All sections','AFQT only'].map((s,i)=>btn(s,`afqt=${!!i};home()`,afqt===!!i?'on':'')).join('')}</div></div>
+ ${afqt?`<div class="row panel resume"><div><b>AFQT practice</b><small>Study five questions from each of the four AFQT sections.</small></div>${primary('Start 20',"setup('AFQT practice',core.flatMap(k=>draw(k,5)))")}</div>`:''}
+ <div class="grid">${(afqt?core:keys).map(k=>{
+ let [name,n,m]=sections[k],last=data.history.find(r=>r.rows.some(x=>key(x.id)===k))
+ return btn(symbol(k)+`<div><strong>${name}</strong><small>${n} questions <i>·</i> ${m} min${last?' <i>·</i> Last '+score(last.rows.filter(x=>key(x.id)===k)):''}</small></div>${icon('right')}`,`setup('${k}')`,'panel section')
+ }).join('')}</div><footer>Independent practice material · ${all.length} original questions · ${btn('How scoring works','help()')}</footer>`
+}
+function dialog(title,body){
+ modal.innerHTML=`<div class="row"><h2>${title}</h2>${btn(icon('close'),'modal.close()','','aria-label="Close"')}</div>${body}`
+ modal.showModal()
+}
+function help(){
+ dialog('About ASVAB Prep',`<p>Use scratch paper and skip the calculator. The full test follows the <a target="_blank" href="https://www.officialasvab.com/applicants/what-to-expect/">official CAT-ASVAB section order and limits</a> without extra tryout items.</p><p>Practice questions are original and randomly selected. The real CAT adjusts difficulty as you answer. This simulator uses fixed sets and counts blanks as incorrect.</p><p>Your percentage is the share you got right. Official ASVAB standard scores and AFQT percentiles require different scoring. <a target="_blank" href="https://www.officialasvab.com/applicants/scores/">Learn about official scores</a>.</p><p>Progress and saved questions stay in this browser on this device. Clearing site data removes them.</p>`)
+}
+function setup(k,custom){
+ const full=k==='full',s=sections[k],title=custom?k:full?'Full practice test':s[0],n=custom?custom.length:full?135:s[1]
+ dialog(title,`<p>${n} question${n===1?'':'s'}${custom?'':full?' · 10 timed sections · 3 hr 17 min maximum':' · '+s[2]+' min in timed mode'}</p>
+ ${custom?'':`<small>Drawing from ${(full?all.length:bank[k].length).toLocaleString()} questions. Each section uses new questions first, then brings back the oldest ones.</small>`}
+ ${custom?'':`<label><input type="radio" name="mode" value="timed" ${full?'checked':''}><div><b>Timed test</b><small>Answers lock on submission. Review explanations at the end. The section clock keeps running if you leave.</small></div></label>`}
+ <label><input type="radio" name="mode" value="study" ${!full?'checked':''}><div><b>Study mode</b><small>Take your time and see a worked explanation after each answer.</small></div></label>
+ ${data.run?'<p class="red">Starting replaces your unfinished '+data.run.title+' session.</p>':''}
+ ${primary(data.run?'Replace and start':'Begin session','begin()')}`)
+ window.begin=()=>{
+ const timed=modal.querySelector(':checked').value==='timed'
+ const list=custom?shuffle(custom):(full?keys:[k]).flatMap(code=>draw(code))
+ if(!custom||k==='AFQT practice')remember(list)
+ data.run={edition:2,title,timed,rows:list.map(id=>({id,order:shuffle([1,2,3,4])})),i:0,deadline:timed?Date.now()+sections[key(list[0])][2]*60000:null}
+ persist();go('Test')
+ }
+}
+function bookmark(id){return btn(icon('save'),`toggleSave('${id}',this)`,data.saved.includes(id)?'marked':'',`aria-label="Save question" aria-pressed="${data.saved.includes(id)}"`)}
+function toggleSave(id,el){
+ const saved=data.saved.includes(id)
+ data.saved=saved?data.saved.filter(x=>x!==id):[...data.saved,id];persist()
+ el.classList.toggle('marked',!saved);el.setAttribute('aria-pressed',!saved)
+ if(page==='Saved')listQuestions()
+}
+function promptHTML(id,q=question(id)){
+ return `<h3>${q[0].split('\n\n').map((p,i,a)=>i<a.length-1?'<span class="passage">'+p+'</span>':p).join('')}</h3>${q[6]?'<div class="diagram">'+q[6]+'</div>':''}`
+}
+function choices(row,review,q=question(row.id)){
+ return `<div class="choices ${key(row.id)==='AO'?'objects':''}">${row.order.map((a,i)=>btn(`<b>${'ABCD'[i]}</b>${q[a]}`,`pick(${a})`,review?(a===1?'correct':a===row.a?'incorrect':''):row.pick===a?'selected':'',review?'disabled':'aria-pressed="'+(row.pick===a)+'"')).join('')}</div>`
+}
+function explain(row){
+ return `<div class="explain"><b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${question(row.id)[5]}</div></div>`
+}
+function test(){
+ const r=data.run,x=r.rows[r.i],k=key(x.id),s=sections[k]
+ if(r.wait){
+ main.innerHTML=`<article class="panel"><div class="eyebrow">${r.timeout?'TIME EXPIRED':'SECTION COMPLETE'}</div><h2>Up next · ${s[0]}</h2><p>${s[1]} questions · ${s[2]} minutes. The clock starts when you begin this section.</p>${primary('Begin section','startSection()')}</article>`;return
+ }
+ if(!r.timed&&['Custom practice','Missed questions'].includes(r.title)&&!x.seen){remember([x.id]);x.seen=true;persist()}
+ const rows=r.timed?r.rows.filter(y=>key(y.id)===k):r.rows, pos=rows.indexOf(x)+1,review=x.a!=null
+ main.innerHTML=`<article class="panel"><div class="row"><div class="eyebrow">${r.timed?'TIMED TEST':'STUDY MODE'} · ${s[0]}</div>${r.timed?'<b id="timer"></b>':''}</div>
+ <div class="row"><b>Question ${pos} of ${rows.length}</b>${bookmark(x.id)}</div>
+ <progress value="${pos}" max="${rows.length}"></progress>
+ ${promptHTML(x.id)}${choices(x,review)}${review?explain(x):''}
+ <div class="row actions">${btn('Save & exit',"go('Dashboard')","link")}${primary(review?(r.i===r.rows.length-1?'View results':'Next question'):r.timed?'Submit answer':'Check answer',review?'advance()':'submitAnswer()',!review&&!x.pick?'disabled':'')}</div></article>`
+ tick()
+}
+function startSection(){
+ let r=data.run;r.wait=false;r.deadline=Date.now()+60000*sections[key(r.rows[r.i].id)][2];persist();test()
+}
+function pick(a){
+ const r=data.run,x=r.rows[r.i];if(x.a!=null)return
+ x.pick=a;persist();test()
+}
+function submitAnswer(){
+ if(tick())return
+ const r=data.run,x=r.rows[r.i];if(!x.pick||x.a!=null)return
+ x.a=x.pick
+ if(r.timed)advance()
+ else {persist();test();document.querySelector('.actions').scrollIntoView({block:'nearest'})}
+}
+function advance(timeout=false){
+ const r=data.run,k=key(r.rows[r.i].id);r.i++
+ if(r.i===r.rows.length){
+ r.date=Date.now();data.history.unshift(r);data.run=null;persist();showResult(0);return
+ }
+ if(r.timed&&key(r.rows[r.i].id)!==k){r.wait=true;r.timeout=timeout}
+ persist();window.scrollTo(0,0);test()
+}
+function tick(){
+ const r=data.run;if(!r?.timed||r.wait||page!=='Test')return
+ const sec=Math.ceil((r.deadline-Date.now())/1000)
+ if(sec<=0){
+ const k=key(r.rows[r.i].id)
+ do {r.rows[r.i].a=0;r.i++}while(r.rows[r.i]&&key(r.rows[r.i].id)===k)
+ r.i--;advance(true);return true
+ }
+ document.querySelector('#timer').textContent=duration(sec)
+}
+setInterval(tick,500)
+document.addEventListener('keydown',e=>{
+ if(page!=='Test'||modal.open||data.run.wait||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ const x=data.run.rows[data.run.i],i='abcd'.indexOf(e.key.toLowerCase())
+ if(i>=0)pick(x.order[i])
+ if(e.key==='Enter'&&e.target===document.body){e.preventDefault();if(x.a!=null)advance();else submitAnswer()}
+})
+
