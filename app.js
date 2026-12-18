@@ -1,14 +1,14 @@
 const sections={
-GS:['General Science',15,12,'#d9f3e7','#168060'],
-AR:['Arithmetic Reasoning',15,55,'#e1edff','#306aca'],
-WK:['Word Knowledge',15,9,'#eee7ff','#7950bc'],
-PC:['Paragraph Comprehension',10,27,'#ffead6','#bc6016'],
-MK:['Mathematics Knowledge',15,31,'#daf3f5','#107b85'],
-EI:['Electronics Information',15,10,'#fff2c9','#a56a02'],
-AI:['Auto Information',10,7,'#ffe2df','#c75446'],
-SI:['Shop Information',10,6,'#e3ebf6','#466695'],
-MC:['Mechanical Comprehension',15,22,'#efe5fc','#7648ab'],
-AO:['Assembling Objects',15,18,'#ddf3df','#317944']}
+GS:['General Science',15,12],
+AR:['Arithmetic Reasoning',15,55],
+WK:['Word Knowledge',15,9],
+PC:['Paragraph Comprehension',10,27],
+MK:['Mathematics Knowledge',15,31],
+EI:['Electronics Information',15,10],
+AI:['Auto Information',10,7],
+SI:['Shop Information',10,6],
+MC:['Mechanical Comprehension',15,22],
+AO:['Assembling Objects',15,18]}
 const keys=Object.keys(sections), core=['AR','WK','PC','MK'], main=document.querySelector('main'), modal=document.querySelector('dialog')
 const ids=k=>bank[k].map((_,i)=>k+i), all=keys.flatMap(ids), key=id=>id.slice(0,2), question=id=>bank[key(id)][+id.slice(2)]
 let data={saved:[],history:[],run:null},page='Dashboard',afqt=false,filter='',query='',resultIndex=0,wrongOnly=false
@@ -73,7 +73,7 @@ function draw(code,count=sections[code][1]){
 }
 const btn=(label,action,cls='',extra='')=>`<button class="${cls}" onclick="${action}" ${extra}>${label}</button>`
 const primary=(label,action,extra='')=>btn(label+icon('arrow'),action,'primary',extra)
-const symbol=k=>`<span class="tile" style="background:${sections[k][3]};color:${sections[k][4]}">${icon(k)}</span>`
+
 const score=rows=>Math.round(rows.filter(x=>x.a===1).length/rows.length*100)+'%'
 const misses=r=>r.rows.filter(x=>x.a!==1)
 const duration=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -81,7 +81,11 @@ const when=r=>new Date(r.date).toLocaleString(undefined,{month:'short',day:'nume
 function go(p){
  modal.close();page=p;filter=query='';window.scrollTo(0,0)
  const nav=['Dashboard','Question bank','Score history','Saved']
- document.querySelector('header').innerHTML=`<div class="wrap bar">${btn('<svg width="37" height="37" viewBox="0 0 38 38"><path fill="#126449" d="M2 12L19 3l17 9v8l-17-9-17 9zM2 23l17-9 17 9v8l-17-9-17 9z"/><path fill="#50ab82" d="M11 31l8-5 8 5-8 5z"/></svg>ASVAB <span>Prep</span>',"go('Dashboard')",'brand')}<nav>${nav.map((v,i)=>btn(icon(['home','bank','history','save'][i])+v,`go('${v}')`,page===v||p==='Results'&&i===2?'active':'')).join('')}</nav>${btn(icon('help'),'help()','help','aria-label="About this simulator"')}</div>`
+ main.className=p==='Dashboard'?'hall':''
+ document.querySelector('header').innerHTML=`<div>${btn(brandMark,"go('Dashboard')",'brand')}<nav>${nav.map((v,i)=>{
+  const active=page===v||p==='Results'&&i===2
+  return btn((i?v:'Study hall')+(active?underline:''),`go('${v}')`,active?'active':'',active?'aria-current="page"':'')
+ }).join('')}</nav>${btn(icon('help')+'<span>Help</span>','help()','help','aria-label="About this simulator"')}</div>`
  if(p==='Dashboard')home()
  else if(p==='Score history')historyPage()
  else if(p==='Test')test()
@@ -91,15 +95,21 @@ function go(p){
 function home(){
  let run=data.run
  main.innerHTML=`${run?`<div class="resume panel row"><div><b>${run.title} in progress</b><small>${run.rows.filter(x=>x.a!=null).length} of ${run.rows.length} submitted · ${run.timed?'Timer continues during this section':'Study mode'}</small></div>${primary('Resume',"go('Test')")}</div>`:''}
- <section class="hero">${landscape()}<div class="copy"><div class="eyebrow">CAT-ASVAB SIMULATOR</div><h1>Full practice test</h1>
- <div class="meta"><span>${icon('layers')}10 sections</span><span>${icon('list')}135 questions</span><span>${icon('clock')}3 hr 17 min</span></div>
- ${primary('Start full test',"setup('full')")}</div></section>
- <div class="row heading"><h2>Practice by section</h2><div class="switch">${['All sections','AFQT only'].map((s,i)=>btn(s,`afqt=${!!i};home()`,afqt===!!i?'on':'')).join('')}</div></div>
+ <section class="hero">
+ <div class="copy">
+ <h1 class="title">Full-length<br>practice <em>test<svg viewBox="0 0 180 20" preserveAspectRatio="none"><path d="M1 12Q80-3 179 7L170 10L178 14Q78 9 5 20Z" fill="#ffcd43"/></svg></em></h1>
+ <div class="facts">10 sections<i></i>135 questions<i></i>3 hr 17 min</div>
+ <div class="heroActions"><button class="primary" onclick="setup('full')">Start full test <svg viewBox="0 0 24 20"><path d="M2 10h20M15 3l7 7-7 7"/></svg></button><button class="link" onclick="help()">How scoring works</button></div>
+ </div>
+ <img class="art" src="buddy.svg" alt="A smiling blue schoolbook strides forward carrying a pencil.">
+ </section>
+ <div class="subjectsHeading"><h2>Practice by subject</h2><div class="tabs">${['All subjects','AFQT only'].map((s,i)=>btn(s,`afqt=${!!i};home()`,afqt===!!i?'current':'',`aria-pressed="${afqt===!!i}"`)).join('')}</div></div>
  ${afqt?`<div class="row panel resume"><div><b>AFQT practice</b><small>Study five questions from each of the four AFQT sections.</small></div>${primary('Start 20',"setup('AFQT practice',core.flatMap(k=>draw(k,5)))")}</div>`:''}
- <div class="grid">${(afqt?core:keys).map(k=>{
- let [name,n,m]=sections[k],last=data.history.find(r=>r.rows.some(x=>key(x.id)===k))
- return btn(symbol(k)+`<div><strong>${name}</strong><small>${n} questions <i>·</i> ${m} min${last?' <i>·</i> Last '+score(last.rows.filter(x=>key(x.id)===k)):''}</small></div>${icon('right')}`,`setup('${k}')`,'panel section')
- }).join('')}</div><footer>Independent practice material · ${all.length} original questions · ${btn('How scoring works','help()')} · ${btn('Share app','shareApp(this)')}</footer>`
+ <div id="subjects">${(afqt?core:keys).map(k=>{
+ const [name,n,m]=sections[k],last=data.history.find(r=>r.rows.some(x=>key(x.id)===k))
+ return btn(`<span class="num">${String(keys.indexOf(k)+1).padStart(2,'0')}</span><span class="subname">${name}</span><span class="detail">${n} questions <b>·</b> ${m} min${last?'<small>Last score '+score(last.rows.filter(x=>key(x.id)===k))+'</small>':''}</span>${icon('arrow')}`,`setup('${k}')`,'subject')
+ }).join('')}</div>
+ <footer>${btn('Browse all '+all.length.toLocaleString('en-US')+' questions ↗',"go('Question bank')",'link')}Independent ASVAB practice ${btn('Share app','shareApp(this)','link')}</footer>`
 }
 function dialog(title,body){
  modal.innerHTML=`<div class="row"><h2>${title}</h2>${btn(icon('close'),'modal.close()','','aria-label="Close"')}</div>${body}`
@@ -137,8 +147,9 @@ function promptHTML(id,q=question(id)){
 function choices(row,review,q=question(row.id)){
  return `<div class="choices ${key(row.id)==='AO'?'objects':''}">${row.order.map((a,i)=>btn(`<b>${'ABCD'[i]}</b>${q[a]}`,`pick(${a})`,review?(a===1?'correct':a===row.a?'incorrect':''):row.pick===a?'selected':'',review?'disabled':'aria-pressed="'+(row.pick===a)+'"')).join('')}</div>`
 }
-function explain(row){
- return `<div class="explain"><b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${question(row.id)[5]}</div></div>`+sourcePanel(row.id)
+function explain(row,actions=''){
+ const body=row.id==='AR0'?'<strong>Find the distance in one hour.</strong><div class="math">168 ÷ 3 = 56 mph</div><strong>Multiply by the travel time.</strong><div class="math">56 × 5 = 280 miles</div>':question(row.id)[5]
+ return `<div class="explain worked">${actions?'<img alt="" src="buddy.svg">':''}<b>${row.a===1?'Correct':row.a===0?'Unanswered':row.a?'Incorrect':'Answer'} · ${'ABCD'[row.order.indexOf(1)]} is right</b><div>${body}</div></div>`+actions+sourcePanel(row.id)
 }
 function test(){
  const r=data.run,x=r.rows[r.i],k=key(x.id),s=sections[k]
@@ -147,11 +158,11 @@ function test(){
  }
  if(!r.timed&&['Custom practice','Missed questions'].includes(r.title)&&!x.seen){remember([x.id]);x.seen=true;persist()}
  const rows=r.timed?r.rows.filter(y=>key(y.id)===k):r.rows, pos=rows.indexOf(x)+1,review=x.a!=null
- main.innerHTML=`<article class="panel"><div class="row"><div class="eyebrow">${r.timed?'TIMED TEST':'STUDY MODE'} · ${s[0]}</div>${r.timed?'<b id="timer"></b>':''}</div>
- <div class="row"><b>Question ${pos} of ${rows.length}</b>${bookmark(x.id)}</div>
- <progress value="${pos}" max="${rows.length}"></progress>
- ${promptHTML(x.id)}${choices(x,review)}${review?explain(x):''}
- <div class="row actions">${btn('Save & exit',"go('Dashboard')","link")}${primary(review?(r.i===r.rows.length-1?'View results':'Next question'):r.timed?'Submit answer':'Check answer',review?'advance()':'submitAnswer()',!review&&!x.pick?'disabled':'')}</div></article>`
+ const actions=`<div class="row actions">${btn('Save & exit',"go('Dashboard')","link")}${primary(review?(r.i===r.rows.length-1?'View results':'Next question'):r.timed?'Submit answer':'Check answer',review?'advance()':'submitAnswer()',!review&&!x.pick?'disabled':'')}</div>`
+ main.innerHTML=`<article class="panel"><div class="row"><div class="eyebrow"><span>${r.timed?'Timed test':'Study mode'}</span><div>${s[0]}</div></div>${r.timed?'<b id="timer"></b>':''}</div>
+ <div class="row questionNumber"><b><span>${String(pos).padStart(2,'0')}</span> / ${String(rows.length).padStart(2,'0')}</b>${bookmark(x.id)}</div>
+ <progress aria-label="Question progress" value="${pos}" max="${rows.length}"></progress>
+ ${promptHTML(x.id)}${choices(x,review)}${review?explain(x,actions):actions}</article>`
  tick()
 }
 function startSection(){
@@ -166,7 +177,7 @@ function submitAnswer(){
  const r=data.run,x=r.rows[r.i];if(!x.pick||x.a!=null)return
  x.a=x.pick
  if(r.timed)advance()
- else {persist();test();document.querySelector('.explain').scrollIntoView({block:'nearest'})}
+ else {persist();test();document.querySelector('.actions').scrollIntoView({block:'nearest'})}
 }
 function advance(timeout=false){
  const r=data.run,k=key(r.rows[r.i].id);r.i++

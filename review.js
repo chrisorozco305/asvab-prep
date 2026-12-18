@@ -5,9 +5,10 @@ function showResult(i){resultIndex=i;wrongOnly=false;go('Results')}
 function results(){
  const r=data.history[resultIndex],missed=misses(r),blank=r.rows.filter(x=>!x.a).length
  const groups=keys.map(k=>[k,r.rows.filter(x=>key(x.id)===k)]).filter(g=>g[1].length)
- main.innerHTML=`<article class="panel"><div class="eyebrow">${r.timed?'TIMED':'STUDY'} · ${when(r)}</div><h2>${r.title}</h2>
- <h1>${score(r.rows)}</h1><p>${r.rows.length-missed.length} of ${r.rows.length} correct · ${blank} unanswered · Practice accuracy only</p>
- ${groups.map(([k,rows])=>`<div class="row breakdown">${sections[k][0]}<b>${rows.filter(x=>x.a===1).length}/${rows.length} · ${score(rows)}</b></div>`).join('')}
+ main.innerHTML=`<article class="panel report"><div class="eyebrow">${r.timed?'Timed test':'Study mode'} · ${when(r)}</div>
+ <div class="scoreline"><div><h2>${r.title}</h2><h1><span>${score(r.rows)}</span> <em>accuracy</em></h1></div><img class="mark" alt="" src="buddy.svg"></div>
+ <p>${r.rows.length-missed.length} correct / ${r.rows.length} questions${blank?' · '+blank+' unanswered':''}</p>
+ ${groups.map(([k,rows])=>`<div class="breakdown">${sections[k][0]}<b>${rows.filter(x=>x.a===1).length}/${rows.length} · ${score(rows)}</b><div class="meter"><i style="width:${score(rows)}"></i></div></div>`).join('')}
  ${recommendation(groups,r)}
  <div class="row actions">${btn('Score history',"go('Score history')",'link')}${missed.length?primary('Retry missed','retry()'):primary('Practice again',"go('Dashboard')")}</div></article>
  <div class="row heading"><h2>Answer review</h2>${missed.length?btn(wrongOnly?'Show all':'Missed only','wrongOnly=!wrongOnly;results()','link'):''}</div>
