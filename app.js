@@ -80,16 +80,17 @@ const duration=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
 const when=r=>new Date(r.date).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
 function go(p){
  modal.close();page=p;filter=query='';window.scrollTo(0,0)
- const nav=['Dashboard','Question bank','Score history','Saved']
+ const nav=['Dashboard','Guide','Question bank','Score history','Saved']
  main.className=p==='Dashboard'?'hall':''
  document.querySelector('header').innerHTML=`<div>${btn(brandMark,"go('Dashboard')",'brand')}<nav>${nav.map((v,i)=>{
-  const active=page===v||p==='Results'&&i===2
-  return btn((i?v:'Study hall')+(active?underline:''),`go('${v}')`,active?'active':'',active?'aria-current="page"':'')
+  const active=page===v||p==='Results'&&i===3
+  return btn((['Study hall','Guide','Bank','History','Saved'][i])+(active?underline:''),`go('${v}')`,active?'active':'',active?'aria-current="page"':'')
  }).join('')}</nav><div class="utilities">${btn('Aa','readingOptions()','reading','aria-label="Reading settings" title="Reading settings"')}${btn(icon('help')+'<span>Help</span>','help()','help','aria-label="About this simulator"')}</div></div>`
  if(p==='Dashboard')home()
  else if(p==='Score history')historyPage()
  else if(p==='Test')test()
  else if(p==='Results')results()
+ else if(p==='Guide')guideHome()
  else library()
 }
 function home(){
@@ -99,7 +100,7 @@ function home(){
  <div class="copy">
  <h1 class="title">Full-length<br>practice <em>test<svg viewBox="0 0 180 20" preserveAspectRatio="none"><path d="M1 12Q80-3 179 7L170 10L178 14Q78 9 5 20Z" fill="#ffcd43"/></svg></em></h1>
  <div class="facts">10 sections<i></i>135 questions<i></i>3 hr 17 min</div>
- <div class="heroActions"><button class="primary" onclick="setup('full')">Start full test <svg viewBox="0 0 24 20"><path d="M2 10h20M15 3l7 7-7 7"/></svg></button><button class="link" onclick="help()">How scoring works</button></div>
+ <div class="heroActions"><button class="primary" onclick="setup('full')">Start full test <svg viewBox="0 0 24 20"><path d="M2 10h20M15 3l7 7-7 7"/></svg></button><button class="link" onclick="help()">How scoring works</button></div><div class="guideEntry">${btn('Open study guide',"go('Guide')",'link')}<small>${guideCount()} / ${pathIds.length} checks passed</small></div>
  </div>
  <img class="art" src="buddy.svg" alt="A smiling blue schoolbook strides forward carrying a pencil.">
  </section>

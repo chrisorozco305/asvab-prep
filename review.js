@@ -48,4 +48,4 @@ function moreCards(start,count=30){
  document.querySelector('#more')?.remove()
  document.querySelector('#cards').insertAdjacentHTML('beforeend',list.slice(start,end).map((id,i)=>reviewCard({id,order:shuffle([1,2,3,4])},start+i,false)).join('')+(list.length>end?btn('Show more',`moreCards(${end})`,'link','id="more"'):''))
 }
-go('Dashboard')
+go(location.hash==='#guide'?'Guide':'Dashboard')
